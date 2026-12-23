@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gameverse-neon-84.biggersmile64.chatgpt.site/sitemap.xml

@@ -1,0 +1,24 @@
+#random{margin-left:auto;color:var(--lime);font-size:14px}
+.chip:nth-child(2):not(.on){color:#d2b6ff;background:#302344}
+.filters{scrollbar-width:thin}
+.card small{font-size:13px}
+.card img[src="0.webp"]{object-position:73%}
+#stage select{margin:8px auto;display:block}
+.tiles{display:grid;margin:12px auto;gap:5px;width:min(100%,50dvh);touch-action:manipulation}
+.tiles button{padding:0;margin:0!important;font-size:clamp(16px,4.5vmin,28px);aspect-ratio:1;background:#303345;border-radius:9px;min-width:0}
+.tiles button:hover{transform:none;outline:1px solid var(--lime)}
+.tiles button.lit{background:var(--lime);color:#151623}
+.tiles button.off{background:#101119;color:#a9aec8}
+.tiles button.red{background:#fa588a}
+#hud{font-weight:bold;min-height:24px;color:var(--lime);margin:10px}
+#area{touch-action:none;user-select:none}
+#area input{width:90%}
+#area canvas{background:#0d1028}
+#area .pad{display:grid;grid-template-columns:repeat(3,58px);justify-content:center}
+.pad button{touch-action:none}
+#stage .tiles.dots4 button{border-radius:50%}
+#stage .tiles.memory button{aspect-ratio:1.15}
+#stage .tiles.mini button{font-size:16px;border-radius:4px}
+#stage .tiles.colors button{aspect-ratio:1.45}
+#stage .tiles.colors button.lit{outline:4px solid white;filter:brightness(2)}
+@media(max-width:740px){main>.head{flex-wrap:wrap;gap:8px}#random{padding:9px;font-size:13px}.search{width:100%}.search input{width:85%}.hero h1{font-size:clamp(30px,9vw,42px)}.filters{flex-wrap:wrap;gap:6px}.chip{font-size:13px;padding:8px 12px}.hero{background-position:72% 0;background-size:cover,auto 78%;background-repeat:no-repeat;background-color:#100922}.card .head{min-height:78px}.board{grid-template-columns:repeat(8,minmax(0,1fr))}}

@@ -1,0 +1,40 @@
+body{background:radial-gradient(ellipse 70% 500px at 55% 140px,#2c1448aa,transparent),#090911}
+header{background:#090911cc;border-bottom-color:#c7aaff1c}
+.logo span,nav .on{text-shadow:0 0 24px #bbff4944}
+.hero{isolation:isolate;box-shadow:0 15px 55px -24px #9c29d69c,inset 0 0 0 1px #ffffff14;border-color:#d1a2ff40;padding:clamp(36px,4.5vw,70px);background-image:linear-gradient(90deg,#0a0717ed,#11092196 34%,transparent 67%),var(--pic,url(0.webp))}
+.hero:before,.hero:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
+.hero:before{background:linear-gradient(0deg,#09061599,transparent 32%);box-shadow:inset 0 1px 1px #ffffff22}
+.hero:after{background:radial-gradient(ellipse at center,#ff83ff 0,transparent 60%) 0 0/3px 3px no-repeat;box-shadow:12vw 31px 2px -1px transparent;opacity:.75}
+.hero p{color:#f0eaf8;text-shadow:0 2px 8px #000}
+h1{letter-spacing:-.04em;text-shadow:0 4px 0 #644492,0 10px 26px #0d062f;line-height:1.08}
+h1 em{color:#bdff54;text-shadow:0 4px 0 #42701b,0 2px 32px #bcff5244}
+.primary{background:linear-gradient(145deg,#d6ff7b,#a4fa36);box-shadow:0 4px 0 #639920,0 8px 32px #99ff372c}
+.primary:active{transform:translateY(3px);box-shadow:none}
+.card{background:linear-gradient(130deg,#222034,#14141e);border-color:#ffffff18;box-shadow:0 8px 25px #0003;position:relative}
+.card .art{transition:transform .45s ease;mask-image:linear-gradient(black 76%,#000b)}
+.card .head{position:relative}
+.card:hover,.card:focus-visible{box-shadow:0 9px 38px #a1ff4217;border-color:#baff59;transform:translateY(-5px)}
+.card:hover .art{transform:scale(1.055)}
+.card:hover .play{background:var(--lime);color:#0c0c12}
+.heart{backdrop-filter:blur(10px)}
+#random{background:#201e2e;border:1px solid #38354c}
+dialog{background:radial-gradient(ellipse at 40% 0,#312247,transparent 58%),#11111f;border:1px solid #9385cd55;box-shadow:0 28px 110px #05040acc,0 0 68px #962dff26;max-height:96dvh}
+dialog[open]{animation:pop .24s ease-out}
+@keyframes pop{from{opacity:.5;transform:translateY(10px) scale(.98)}}
+canvas,.board{outline:1px solid #e3d5ff45;box-shadow:0 14px 32px #03010f80;margin-bottom:15px}
+#hud,#score{font-variant-numeric:tabular-nums;letter-spacing:.3px;color:var(--lime)}
+.control,#tools button:not(.primary),.option{background:linear-gradient(#36344d,#222136);border:1px solid #ffffff21;box-shadow:0 3px 0 #0a0a16}
+.board{padding:4px;background:#151227;border-radius:8px;overflow:hidden}
+.board button{background-image:linear-gradient(140deg,#fff3,#ffffff00 50%,#2214361c)!important;text-shadow:0 3px 2px #20113645}
+.board button.white{color:#fffef4!important;text-shadow:0 2px 1px #1f152e,0 4px 6px #25153588}
+.tiles:not(.mini) button{background-image:linear-gradient(140deg,#ffffff21,transparent 70%)!important;box-shadow:inset 0 1px 2px #ffffff40,inset 0 -4px 3px #0003,0 4px 8px #0003}
+.tiles button.lit{box-shadow:inset 0 3px 1px #fff5,inset 0 -3px 1px #30541744,0 3px 13px #acff4244}
+.tiles.dots4 button{background-image:radial-gradient(circle at 36% 26%,#ffffff66,transparent 38%,#0002 63%,#0007 80%)!important}
+#stage .tiles.mini button{min-width:0;min-height:0;line-height:1}
+footer{color:#b2adca;text-align:center;padding:20px 16px 40px;font-size:14px}
+@media(max-width:740px){.hero{padding:155px 19px 32px;background-image:linear-gradient(0deg,#100922 22%,#100922ac 50%,transparent 72%),var(--pic,url(0.webp));background-position:75% 0;background-size:cover,auto 69%}.hero h1{letter-spacing:-.03em}.hero p{margin-bottom:20px}dialog{padding:14px}.board button{min-width:0;min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.key-guide{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:14px auto 2px;color:#d2d1de;font-size:14px}
+.key-guide span{display:flex;align-items:center;gap:5px}
+.key-guide kbd{font:700 13px/22px Arial,sans-serif;color:var(--lime);min-width:24px;border-radius:5px;background:#252539;border:1px solid #47455a;box-shadow:0 2px #080810}
+@media(pointer:coarse) and (hover:none){.key-guide{display:none}}

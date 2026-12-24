@@ -17,7 +17,7 @@ const library=[
 ['Word Twist','Trivia','Unscramble five English words. Type each word or skip to reveal the answer.'],
 ['Light Shift','Puzzle','Switch off all the lights. Tapping a tile also flips its four adjacent neighbors.']]
 library.forEach(([n,t,d])=>{games.push(n);types.push(t);desc.push(d)})
-function best(i){let x=data.scores.find(x=>x.i===i&&x.n===data.name);return x?' · '+x.s+(i===1?' wins':' pts'):''}
+function best(i){let x=data.scores.find(x=>x.i===i&&x.n===data.name);return x?' · '+x.s+((i===1||i>=21)?' wins':' pts'):''}
 function difficulty(){return '<select id=difficulty aria-label="Difficulty"><option value=".76">Easy</option><option selected value="1">Normal</option><option value="1.3">Hard</option></select>'}
 function level(){return Number($('#difficulty')?.value||1)}
 const rand=n=>Math.floor(Math.random()*n),seq=n=>Array.from({length:n},(_,j)=>j)
@@ -143,4 +143,3 @@ fx.hoop(x,y,hoop,time);if(time>=2700)return end('Time up')}
 fx.sparks();hud.textContent='Score '+score+(i===8?' · '+Math.ceil((2700-time)/60)+'s':i===6?' · Double jump':' · Wave '+wave+' · ♥ '+life)}
 function loop(now){if(!paused){acc+=Math.min(75,now-last)*(i===8?1:m);while(acc>=16.667&&!dead){update();acc-=16.667}}last=now;if(!dead)frame=requestAnimationFrame(loop)}frame=requestAnimationFrame(loop)
 }}
-render()

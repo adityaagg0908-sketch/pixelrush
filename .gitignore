@@ -5,3 +5,4 @@ Thumbs.db
 .openai/
 node_modules/
 *.log
+dist/

@@ -27,6 +27,10 @@ npm run dev -- --host 127.0.0.1
 
 Open [localhost](http://127.0.0.1:5173/) in two tabs to try a match. The development server uses an in-memory SQLite database. Restarting it clears the rooms. Names, favorites and scores stay in the browser under `gv2`.
 
+## Vercel
+
+Running `npm run build` writes the browser files to `public/` and the separate Worker bundle to `dist/server/index.js`. Vercel serves `public/` and forwards only `/api/race` and `/api/duel` to the existing PixelRush server. Players on both sites share the same rooms. Keep that server running for online matches.
+
 ## Controls
 
 | Game | Keyboard |

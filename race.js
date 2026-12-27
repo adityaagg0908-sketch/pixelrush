@@ -226,8 +226,9 @@ function sim(g){
   car(playerX,524,base*(online&&room.players.length>4?.28:.44),0,k,p.steer)
   if(p.hit){c.fillStyle='rgba(255,56,26,'+p.hit*.5+')';c.fillRect(0,0,W,H)}
   c.fillStyle='#090619ab';c.fillRect(0,543,W,57)
-  c.textAlign='left';c.font='italic 900 26px Arial';c.fillStyle=colors[k];c.fillText(Math.round(p.v*3.6)+' km/h',16,581)
-  c.textAlign='right';c.fillStyle='#fff';c.font='bold 21px Arial';c.fillText(p.hit?'HIT!':Math.abs(p.x)>.94?'OFF ROAD':p.boost?'BOOST!':Math.floor(t)+' / 3000 m',W-16,579)
+  const compact=c.canvas.clientWidth<760
+  c.textAlign='left';c.font=compact?'italic 900 35px Arial':'italic 900 26px Arial';c.fillStyle=colors[k];c.fillText(Math.round(p.v*3.6)+' km/h',16,581)
+  c.textAlign='right';c.fillStyle='#fff';c.font=compact?'bold 30px Arial':'bold 21px Arial';c.fillText(p.hit?'HIT!':Math.abs(p.x)>.94?'OFF ROAD':p.boost?'BOOST!':Math.floor(t)+' / 3000 m',W-16,579)
   c.fillStyle='#0b092799';c.fillRect(10,12,W-20,42);line(30,33,W-30,33,'#ffffff66',5)
   for(const q of [...opp,p]){c.fillStyle=q===p?colors[k]:online?'#ff993d':colors[1-k];c.beginPath();c.arc(30+(W-60)*q.d/distance,33,q===p?9:6,0,7);c.fill()}
   c.restore()

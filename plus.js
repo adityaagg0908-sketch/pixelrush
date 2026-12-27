@@ -1,13 +1,13 @@
 const order=[5,6,1,8,7,0,9,10,11,12,2,13,14,15,3,16,17,18,19,20,4]
 const library=[
 ['Star Patrol','Arcade','Drag or use A/D or ←/→ to aim. Your ship fires automatically. Survive the waves with three shields.'],
-['Fox Leap','Arcade','Move with A/D or ←/→. Tap or press W, ↑ or Space to jump. Jump again in the air for a double jump.'],
+['Fox Leap','Arcade','Drag or use A/D or ←/→ to move. Tap or press W, ↑ or Space to jump. Jump again in the air for a double jump.'],
 ['Prism Break','Arcade','Move the paddle with A/D, ←/→ or drag. Clear all three walls with three lives.'],
-['Hoop Fever','Arcade','Tap or press W, ↑ or Space to bounce. Press A/D or ←/→ to take over steering. Drop through the moving hoop from above. You have 45 seconds.'],
+['Hoop Fever','Arcade','Tap or press W, ↑ or Space to bounce. Drag or use A/D or ←/→ to steer. Drop through the moving hoop from above. You have 45 seconds.'],
 ['Tic Tac Toe','Strategy','Play X against the computer. Line up three marks before O does.'],
 ['Four in Line','Strategy','Drop a red disc into a column. Connect four in any direction before the computer.'],
 ['Twin Stars','Puzzle','Flip two tiles at a time. Match all the pairs in as few turns as possible.'],
-['Maze Quest','Puzzle','Use WASD or the arrows to reach the gold star in three different mazes. Fewer steps earn more points.'],
+['Maze Quest','Puzzle','Swipe or use WASD or the arrows to reach the gold star in three different mazes. Fewer steps earn more points.'],
 ['Slide Nine','Puzzle','Slide a tile into the empty space. Arrange 1 to 8 in reading order with the gap last.'],
 ['Mine Scout','Puzzle','Reveal every safe tile. Numbers count nearby mines. Switch to Flag to mark suspected mines. Your first reveal is safe.'],
 ['Echo Pads','Reflex','Watch the pads flash, then repeat the sequence. Each round adds a beat.'],
@@ -28,8 +28,8 @@ popup(games[i],'<div id=hud></div><div id=area></div><div id=tools></div>')
 let hud=$('#hud'),area=$('#area'),tools=$('#tools'),score=0,locked=false,dead=false,timers=[],frame
 function later(fn,t){timers.push(setTimeout(()=>{if(!dead)fn()},t))}
 showKeys(stage,i)
-let controls
-stop=()=>{dead=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);controls?.dispose();stop=()=>{}}
+let controls,gestures,surface
+stop=()=>{dead=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);controls?.dispose();gestures?.dispose();surface?.dispose();stop=()=>{}}
 function end(msg='Round complete'){if(!dead)finish(i,score,msg)}
 function grid(w,n,fn,style=''){area.innerHTML='<div class="tiles '+style+'" style="grid-template-columns:repeat('+w+',minmax(0,1fr))">'+seq(n).map(j=>'<button aria-label="Tile '+(j+1)+'"></button>').join('')+'</div>';let a=[...area.querySelectorAll('button')];a.forEach((b,j)=>b.onclick=()=>{if(!locked)fn(j)});return a}
 function action(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;tools.append(b);return b}
@@ -59,6 +59,14 @@ function move(d){if(!around(pos,w).includes(pos+d)||!path.has(pos+d))return;butt
 maze();tools.className='pad';['←','↑','→','↓'].forEach((l,j)=>{let b=action(l,()=>move([-1,-w,1,w][j]));if(j===3)b.style.gridColumn='2'});
 const offsets={left:-1,right:1,up:-w,down:w}
 controls=stepKeys(Object.keys(offsets),action=>move(offsets[action]))
+gestures=swipeGame(area,{
+  move:k=>move([-1,-w,w,1][k]),
+  repeat:true,
+  tap:e=>{
+    const tile=document.elementFromPoint(e.clientX,e.clientY)
+    if(buttons.includes(tile))tile.click()
+  }
+})
 }
 if(i===13||i===20){
 let slide=i===13,w=slide?3:m<1?3:m===1?4:5,n=w*w,goal=slide?[1,2,3,4,5,6,7,8,0]:Array(n).fill(0),a=goal.slice(),turns=0
@@ -89,21 +97,55 @@ if(i===18){clock(30);function ask(){let op=rand(m<1?2:3),x=rand(op===2?12:m>1?10
 if(i===19){let words=shuffle('planet rocket castle garden forest puzzle knight robot ocean sunset pencil camera cloud silver mirror window laptop rainbow tiger jungle school fruit beach winter'.split(' ')),k=0
 function ask(){if(k===5)return end('Five words complete');let answer=words[k++],mix=answer;while(mix===answer)mix=shuffle([...answer]).join('');hud.textContent='Word '+k+' / 5 · '+score+' pts';area.innerHTML='<h2>'+mix.toUpperCase().split('').join(' ')+'</h2><form><p><input placeholder="Your answer" autocomplete=off maxlength=16 aria-label="Answer"></p><button class=primary>Check</button><button type=button>Skip</button></form><p id=result></p>';let input=$('#area input');input.focus();$('#area form').onsubmit=e=>{e.preventDefault();if(locked)return;if(input.value.trim().toLowerCase()===answer){score+=20;beep();ask()}else $('#result').textContent='Try again'};$('#area button[type=button]').onclick=()=>{if(locked)return;locked=true;$('#result').textContent=answer.toUpperCase();later(()=>{locked=false;ask()},1300)}}ask()}
 if(i>=5&&i<=8){
-area.innerHTML='<canvas width=420 height=420></canvas>';let cv=$('canvas'),c=cv.getContext('2d'),fx=visuals(c),x=210,y=335,v=0,dx=3,dy=-4,touchDir=0,time=0,life=3,paused=false,wave=1,items=[],bullets=[],jump=0,wait=0,hoop=210,last=0,acc=0
+area.innerHTML='<canvas width=420 height=420></canvas>';let cv=$('canvas');surface=gameSurface(cv);let c=surface.c,fx=visuals(c),x=210,y=335,v=0,dx=3,dy=-4,touchDir=0,time=0,life=3,paused=false,wave=1,items=[],bullets=[],jump=0,wait=0,hoop=210,last=0,acc=0
 function rect(a,b,w,h,col,r=4){c.fillStyle=col;c.beginPath();c.roundRect(a,b,w,h,r);c.fill()}
 function ball(a,b,r,col){c.fillStyle=col;c.beginPath();c.arc(a,b,r,0,7);c.fill()}
 function label(t,a,b,size){c.font=size+'px Arial';c.textAlign='center';c.fillStyle='white';c.fillText(t,a,b)}
 function wall(){items=seq(40).map(k=>[11+k%8*50,45+Math.floor(k/8)*24]);x=210;y=330;dx=3;dy=-4}if(i===7)wall()
 function tap(){if(paused)return;if(i===6&&jump<2){v=-10;jump++;beep(610)}if(i===8)v=-7.8}
-function point(e){let k=e.offsetX*420/cv.clientWidth;if(i===5)x=k;if(i===7)paddle=k}
 let paddle=210,foxX=70,manual=false,pending=0
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);point(e);tap()};cv.onpointermove=e=>{if(e.buttons)point(e)}
+function aim(e){
+  const box=cv.getBoundingClientRect()
+  const target=(e.clientX-box.left)*420/box.width
+  if(i===5)x=Math.max(20,Math.min(400,target))
+  if(i===7)paddle=Math.max(43,Math.min(377,target))
+}
+const aiming=i===5||i===7
+gestures=gamePointers(cv,(p,e,count)=>{
+  if(paused)return false
+  if(count){
+    if(!aiming)tap() // A second finger can jump without stopping a drag.
+    return false
+  }
+  if(aiming)aim(e)
+  else if(e.pointerType==='mouse'){tap();p.jumped=true}
+},(p,e)=>{
+  if(aiming)return aim(e)
+  const dx=e.clientX-p.x
+  if(Math.abs(dx)>=10){
+    p.moved=true
+    if(i===8)manual=true
+    touchDir=pending=Math.sign(dx)
+    p.x=e.clientX
+  }
+  if(!p.jumped&&p.y-e.clientY>=24){
+    tap()
+    p.jumped=true
+    p.y=e.clientY
+  }
+  p.y=Math.max(p.y,e.clientY)
+},(p,e)=>{
+  touchDir=0
+  if(!e)pending=0
+  else if(!aiming&&!p.moved&&!p.jumped)tap()
+})
 if(i===5||i===7)for(let k of [-1,1]){let el=action(k<0?'◀':'▶',()=>{});el.style.touchAction='none';el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);touchDir=k};el.onlostpointercapture=el.onpointerup=el.onpointercancel=()=>touchDir=0}
 else{let el=action(i===6?'Jump':'Bounce',tap);el.className='primary'}
 const pause=action('Pause',()=>{
   paused=!paused
   pending=touchDir=0
   controls.clear()
+  gestures.clear()
   pause.textContent=paused?'Resume':'Pause'
 })
 const actions=['left','right','pause']
@@ -117,6 +159,7 @@ controls=gameKeys(actions,action=>{
   pending=action==='left'?-1:1
 })
 function update(){
+surface.prepare()
 const dir=controls.horizontal()||touchDir||pending
 pending=0
 time++;let g=c.createLinearGradient(0,0,0,420);g.addColorStop(0,['#0d1435','#3c95ce','#101426','#43244d'][i-5]);g.addColorStop(1,['#45267c','#b8f1eb','#291952','#e57742'][i-5]);c.fillStyle=g;c.fillRect(0,0,420,420)

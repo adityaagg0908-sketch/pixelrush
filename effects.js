@@ -3,7 +3,6 @@ for(let key of ['scene0','scene1','scene2','scene3','sprite0','sprite1','sprite2
  let image=new Image();image.src=key+'.webp';art[key]=image
 }
 function visuals(c){
- c.canvas.width=c.canvas.height=840;c.scale(2,2)
  let particles=[],trail=[]
  function paint(k,x,y,w,h){let img=art[k];if(!img.naturalWidth)return false;c.drawImage(img,x,y,w,h);return true}
  function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
@@ -29,4 +28,34 @@ function visuals(c){
  let g=c.createRadialGradient(-5,-6,0,0,0,16);g.addColorStop(0,'#ffd085');g.addColorStop(.6,'#ff7921');g.addColorStop(1,'#a83508');c.fillStyle=g;c.beginPath();c.arc(0,0,15,0,7);c.fill();c.lineWidth=1.6;c.strokeStyle='#311124';c.stroke();c.clip();c.beginPath();c.moveTo(0,-15);c.lineTo(0,15);c.moveTo(-15,0);c.lineTo(15,0);c.stroke();for(let j of [-1,1]){c.beginPath();c.arc(j*21,0,14,0,7);c.stroke()}c.restore()
  }
  return {sprite,scene,glow,boost,car,jet,burst,sparks,trace,hoop}
+}
+
+// Keep the simulation in its original coordinates. Reallocate only just before
+// drawing so rotating a paused game never clears the visible frame.
+function gameSurface(canvas) {
+  const c = canvas.getContext('2d')
+  const w = canvas.width, h = canvas.height
+  let dirty = true, ratio
+  const observer = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => { dirty = true }) : null
+  observer?.observe(canvas)
+  function prepare() {
+    const dpr = window.devicePixelRatio || 1
+    if (observer && !dirty && dpr === ratio) return
+    dirty = false
+    ratio = dpr
+    const cssWidth = canvas.clientWidth
+    if (!cssWidth) return
+    // Retain the original resolution as a floor. Bound GPU work on tablets.
+    const min = w === h ? 2 : 1
+    const scale = Math.min(Math.sqrt(2304000 / (w * h)), Math.max(min, cssWidth * dpr / w))
+    const width = Math.round(w * scale), height = Math.round(h * scale)
+    if (canvas.width === width && canvas.height === height) return
+    canvas.width = width
+    canvas.height = height
+    c.setTransform(width / w, 0, 0, height / h, 0, 0)
+    c.imageSmoothingEnabled = true
+    c.imageSmoothingQuality = 'high'
+  }
+  return {c, prepare, dispose: () => observer?.disconnect()}
 }

@@ -23,24 +23,99 @@ function open(i){
  '<div class="choose"><button id="create" class="primary">Create online room</button><button id="local">2 players · Local</button></div>'+
  '<p class="hint">Online · '+(race?'2–8 drivers':'2 players')+' · Send the invite link or code to a friend.</p>'+
  '<form class="join"><input id="code" aria-label="Room code" maxlength="6" placeholder="Room code" autocomplete="off" required><button>Join '+(race?'race':'match')+'</button></form><div class="warn" role="status"></div>'+
- '<p class="hint">Local · <strong style="color:#44edff">P1 WASD</strong> &nbsp; <strong style="color:#ffad64">P2 Arrow keys</strong><br>On separate devices, both players can use WASD, arrows or touch.</p>')
+ '<p class="touch-guide">Drag a stick or slide on the playfield. For local play, P1 uses the left half and P2 uses the right.</p>'+
+ '<p class="hint keyboard-hint">Local · <strong style="color:#44edff">P1 WASD</strong> &nbsp; <strong style="color:#ffad64">P2 Arrow keys</strong><br>On separate devices, both players can use WASD, arrows or touch.</p>')
  $('#local').onclick=()=>start(i)
  $('#create').onclick=()=>Rivals.connect(undefined,i)
  $('.join').onsubmit=e=>{e.preventDefault();return Rivals.connect($('#code').value.trim().toUpperCase(),i,reservation)}
 }
+// The two players can drag simultaneously. A finger keeps its original seat
+// when it crosses the halfway line or leaves the stick.
+function thumbsticks(canvas, sticks, paused, change) {
+  const busy = new Set()
+  function drag(p, e) {
+    const dx = e.clientX - p.x, dy = e.clientY - p.y
+    const distance = Math.hypot(dx,dy)
+    const scale = Math.min(1, p.radius / (distance || 1))
+    const stick = sticks[p.seat]
+    stick.style.setProperty('--x', dx * scale + 'px')
+    stick.style.setProperty('--y', dy * scale + 'px')
+    // A quiet center prevents drift. Diagonal sectors combine two keys.
+    const threshold = Math.max(7, distance * .37)
+    const x = Math.abs(dx) >= threshold ? Math.sign(dx) : 0
+    const y = Math.abs(dy) >= threshold ? Math.sign(dy) : 0
+    if (x !== p.dx || y !== p.dy) change(p.seat, x, y)
+    p.dx = x
+    p.dy = y
+  }
+  function release(p) {
+    busy.delete(p.seat)
+    const stick = sticks[p.seat]
+    stick.style.setProperty('--x', '0px')
+    stick.style.setProperty('--y', '0px')
+    stick.classList.remove('active')
+    change(p.seat, 0, 0)
+  }
+  function bind(element, seat) {
+    return gamePointers(element, (p, e) => {
+      if (paused()) return false
+      if (seat == null) {
+        const box = canvas.getBoundingClientRect()
+        p.seat = sticks.length > 1 && p.x >= box.left + box.width / 2 ? 1 : 0
+      } else p.seat = seat
+      if (busy.has(p.seat)) return false
+      busy.add(p.seat)
+      const stick = sticks[p.seat]
+      const bounds = stick.getBoundingClientRect()
+      p.radius = (bounds.width || 100) * .31
+      if (seat != null) {
+        p.x = bounds.left + bounds.width / 2
+        p.y = bounds.top + bounds.height / 2
+      }
+      stick.classList.add('active')
+      drag(p, e)
+    }, drag, release)
+  }
+  const inputs = sticks.map(bind)
+  if (sticks.length) inputs.push(bind(canvas))
+  return {
+    clear() { for (const input of inputs) input.clear() },
+    dispose() { for (const input of inputs) input.dispose() }
+  }
+}
+
+const touchTips=[
+ 'Drag up for gas, down to brake and sideways to steer',
+ 'Drag to move your striker and defend your goal',
+ 'Drag sideways and flick up to jump · First to 5 wins',
+ 'Drag to fly · Your ship fires automatically',
+ 'Drag to paint the floor in your color',
+ 'Hold right to sprint · Tilt up and right to jump',
+ 'Drive to 6 rings · Drag up for gas, down to reverse and sideways to turn',
+ 'Drag up for gas, down to reverse and sideways to turn'
+]
 function start(i,room=null){
  const online=!!room
  if(!online)popup(games[i],'')
  modal.classList.add('playing')
  const sets=online?1:2
  stage.innerHTML='<div class="matchbar"><span id="p1" style="color:#44edff"></span>'+(online?'':'<button id="halt">Pause</button>')+'<span id="p2" style="color:#ffab5c"></span></div>'+
- '<canvas width="1080" height="600" aria-label="'+games[i]+'"></canvas><div class="pads">'+seq(sets).map(j=>'<div class="padset"><b>'+(j?'P2 · Arrows':online?'WASD or arrows':'P1 · WASD')+'</b>'+['◀','▲','▼','▶'].map((a,k)=>'<button data-key="'+(j*4+k)+'" aria-label="Player '+(online?room.id:j+1)+' '+['left','up','down','right'][k]+'">'+a+'</button>').join('')+'</div>').join('')+'</div><div class="match-note" role="status"></div>'
- const canvas=$('canvas'),c=canvas.getContext('2d'),abort=new AbortController(),opt={signal:abort.signal},keys=new Map()
+ '<canvas width="1080" height="600" aria-label="'+games[i]+'"></canvas><div class="pads">'+seq(sets).map(j=>'<div class="padset"><b>'+(j?'P2 · Arrows':online?'WASD or arrows':'P1 · WASD')+'</b><div class="stick" aria-hidden="true"><span>'+(online?'':('P'+(j+1)))+'</span></div>'+['◀','▲','▼','▶'].map((a,k)=>'<button data-key="'+(j*4+k)+'" aria-label="Player '+(online?room.id:j+1)+' '+['left','up','down','right'][k]+'">'+a+'</button>').join('')+'</div>').join('')+'</div><div class="touch-guide">'+touchTips[i-21]+'</div><div class="match-note" role="status"></div>'
+ const canvas=$('canvas'),surface=gameSurface(canvas),c=surface.c,abort=new AbortController(),opt={signal:abort.signal},keys=new Map()
  const tapped=new Set()
  const pad=[...stage.querySelectorAll('[data-key]')],codes=['KeyA','KeyW','KeyS','KeyD','ArrowLeft','ArrowUp','ArrowDown','ArrowRight']
  const status=[$('#p1'),$('#p2')],note=$('.match-note')
+ if([23,26,27].includes(i))note.classList.add('key-note')
  let dead=false,paused=false,frame,count=online?0:2.8,last=performance.now(),acc=0,playTime=0
- function clear(){keys.clear();tapped.clear();transmit();pad.forEach(b=>b.classList.remove('pressed'))}
+ const sticks=thumbsticks(canvas,[...stage.querySelectorAll('.stick')],()=>paused||dead,(seat,x,y)=>{
+   for(const [d,active] of [x<0,y<0,y>0,x>0].entries()){
+     const k=seat*4+d,id='stick'+k
+     if(!active)keys.delete(id)
+     else if(!keys.has(id)){keys.set(id,k);tapped.add(k)}
+   }
+   transmit()
+ })
+ function clear(){keys.clear();tapped.clear();sticks.clear();transmit();pad.forEach(b=>b.classList.remove('pressed'))}
  function set(id,k){
   if(k==null)keys.delete(id)
   else {keys.set(id,online?k%4:k);tapped.add(online?k%4:k)}
@@ -57,13 +132,15 @@ function start(i,room=null){
    if(k>=0){e.preventDefault();if(!e.repeat)set(e.code,k)}
  },opt)
  document.addEventListener('keyup',e=>set(e.code,null),opt)
- window.addEventListener('blur',()=>{clear();if(!online&&!paused)toggle()},opt)
+ function blur(){if(!online&&!paused)toggle();else clear()}
+ window.addEventListener('blur',blur,opt)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()},opt)
  pad.forEach((b,k)=>{
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);set(e.pointerId,k)}
    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>set(e.pointerId,null)
    b.oncontextmenu=e=>e.preventDefault()
  })
- stop=()=>{dead=true;abort.abort();cancelAnimationFrame(frame);room?.close();modal.classList.remove('playing');stop=()=>{}}
+ stop=()=>{dead=true;abort.abort();sticks.dispose();surface.dispose();cancelAnimationFrame(frame);room?.close();modal.classList.remove('playing');stop=()=>{}}
  function result(w,details){
    if(dead)return
    const won=networked?w===room.id-1:w===0
@@ -149,6 +226,7 @@ function start(i,room=null){
      }
    }
    if(dead)return
+   surface.prepare()
    game.draw()
    if(dead)return
    if(paused||count>0){

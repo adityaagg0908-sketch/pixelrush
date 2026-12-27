@@ -24,16 +24,16 @@ query.oninput=filter;save()
 function leaders(i=0){popup('Leaderboard','<select aria-label="Game" onchange="leaders(+this.value)">'+games.map((g,j)=>'<option value='+j+' '+(j===i?'selected':'')+'>'+g+'</option>').join('')+'</select><p>Top scores on this browser</p><table><tr><th>Rank</th><th>Player</th><th>'+((i===1||i>=21)?'Wins':'Score')+'</th></tr></table>');let rows=data.scores.filter(x=>x.i===i).sort((a,b)=>b.s-a.s).slice(0,10);if(!rows.length)stage.insertAdjacentHTML('beforeend','<p>No scores yet. Play the first round!</p>');rows.forEach((x,k)=>{let r=$('table').insertRow();[k+1,x.n,x.s].forEach(v=>r.insertCell().textContent=v)});stage.insertAdjacentHTML('beforeend','<button class=primary onclick="launch('+i+')">Play Now</button>')}
 function finish(i,s,msg='Game over',n=data.name){stop();beep(240);if(n){let x=data.scores.find(x=>x.i===i&&x.n===n);if(x)x.s=i===1?x.s+1:Math.max(x.s,s);else data.scores.push({n,i,s});save();filter()}popup(games[i],'<h2>'+msg+'</h2><p>'+(i===1?(n?'Win recorded':'Draw'):'Score <em>'+s+'</em>')+'</p><button class=primary onclick="launch('+i+')">Play Again</button><button onclick="leaders('+i+')">Leaderboard</button>')}
 const drivingTips = {
-  0: 'Change lanes with A/D or ←/→. Hold W or ↑ to speed up, S or ↓ to brake. You can also tap either side of the road.',
+  0: 'Change lanes with A/D or ←/→. Hold W or ↑ to speed up, S or ↓ to brake. On touchscreens, swipe sideways to steer, up for boost or down to brake.',
   2: 'Use WASD, arrow keys or swipe to turn.',
-  4: 'Use A/D, ←/→ or tap either side to dodge.'
+  4: 'Use A/D, ←/→ or swipe left or right to dodge.'
 }
 function launch(i){beep();if(i>=21)return Arena.open(i);if(i>=5)return intro(i);if(i===3)return quiz();if(i===1)return chess();popup(games[i],'<p>'+desc[i]+'</p><p>'+drivingTips[i]+'</p>'+difficulty()+'<button class=primary onclick="run('+i+')">Start Game</button>')}
 function run(i){let pace=level();
 let snake=i===2,space=i===4,score=0,paused=false,x=1,items=[],frame=0,timer,body=[105,104,103],dir=1,turns=[],apple=109
 stage.innerHTML='<div class=head><b id=score>Score 0</b><button id=pause>Pause</button></div><canvas width=420 height=420></canvas>'+ (snake?['←','↑','↓','→']:['←','→']).map(c=>'<button class=control>'+c+'</button>').join('')
 showKeys(stage,i)
-let canvas=$('canvas'),c=canvas.getContext('2d'),fx=visuals(c)
+let canvas=$('canvas'),surface=gameSurface(canvas),c=surface.c,fx=visuals(c)
 function move(k){
   if(paused)return
   const d=[-1,-14,14,1][k]
@@ -43,7 +43,13 @@ function move(k){
   }else x=Math.max(0,Math.min(2,x+Math.sign(d)))
 }
 document.querySelectorAll('.control').forEach(b=>b.onpointerdown=()=>move('←↑↓→'.indexOf(b.textContent)))
-let start;canvas.onpointerdown=e=>{start=[e.x,e.y];canvas.setPointerCapture(e.pointerId)};canvas.onpointerup=e=>{if(!start)return;let a=e.x-start[0],b=e.y-start[1];if(snake)move(Math.abs(a)>Math.abs(b)?a>0?3:0:b>0?2:1);else move(e.offsetX<canvas.clientWidth/2?0:3)}
+let touchGas=0
+const gestures=swipeGame(canvas,{
+  paused:()=>paused,
+  move:k=>{if(snake||k===0||k===3)move(k)},
+  tap:e=>{if(!snake)move(e.clientX<canvas.getBoundingClientRect().left+canvas.clientWidth/2?0:3)},
+  throttle:i===0?value=>{touchGas=value}:null
+})
 let lastTime,roadTime=0
 const pause=()=>$('#pause').click()
 const directions=['left','up','down','right']
@@ -55,6 +61,7 @@ $('#pause').onclick=()=>{
   paused=!paused
   controls.clear()
   gas?.clear()
+  gestures.clear()
   lastTime=undefined
   $('#pause').textContent=paused?'Resume':'Pause'
 }
@@ -63,11 +70,14 @@ stop=()=>{
   else cancelAnimationFrame(timer)
   controls.dispose()
   gas?.dispose()
+  gestures.dispose()
+  surface.dispose()
   stop=()=>{}
 }
 function box(x,y,w,h,col,r=5){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
 function tick(now){
 if(!paused){
+surface.prepare()
 box(0,0,420,420,snake?'#092632':'#110d25')
 if(snake){
 if(frame++){dir=turns.shift()??dir;let h=body[0]+dir;if(h<0||h>=196||Math.abs(h%14-body[0]%14)>1&&Math.abs(dir)==1||body.slice(0,-1).includes(h))return finish(i,score)
@@ -80,7 +90,7 @@ box(apple%14*30+16,Math.floor(apple/14)*30,10,6,'#c3ff58',3)
 // Use elapsed time for travel, but draw steering on the next display frame.
 const elapsed=lastTime===undefined?0:Math.max(0,Math.min(50,now-lastTime))
 lastTime=now
-const throttle=gas?.throttle()||0
+const throttle=gas?.throttle()||touchGas
 const factor=throttle>0 ? 1.55 : throttle<0 ? 0.55 : 1
 const delta=elapsed*pace*factor/24
 roadTime+=delta
@@ -94,7 +104,7 @@ while(items[0]?.y>420){items.shift();score+=10;beep(620)}
 if(space)fx.jet(x*140+70,366,80,frame);else fx.car(x,326,true,frame)
 
 }
-const gear=gas?.throttle()||0
+const gear=gas?.throttle()||touchGas
 const scoreText='Score '+score+(gear>0?' · Boost':gear<0?' · Brake':'')
 if($('#score').textContent!==scoreText)$('#score').textContent=scoreText
 }

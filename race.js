@@ -1,7 +1,7 @@
 const Rivals=(()=>{
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 async function post(body,signal){
- const timeout=AbortSignal.timeout(body.game>21&&['create','join'].includes(body.op)?16000:6500)
+ const timeout=AbortSignal.timeout(['create','join'].includes(body.op)?30000:12000)
  const r=await fetch(body.game>21?'/api/duel':'/api/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:signal?AbortSignal.any([signal,timeout]):timeout})
  if(!r.headers.get('content-type')?.includes('json'))throw Error('Online rooms need a live connection to PixelRush.')
  const s=await r.json()
@@ -30,7 +30,7 @@ async function connect(code,game=21,reservation){
 }
 function lobby(initial,game){
  const race=game===21,host=initial.id===1
- const abort=new AbortController(),credentials={code:initial.code,ticket:initial.ticket,game}
+ const abort=new AbortController(),credentials={code:initial.code,ticket:initial.ticket,game,backend:initial.backend}
  let busy=false,playing=false,closed=false,timer,offset=initial.now-performance.now(),lastSync=performance.now()
  let queued=false,urgent=false
  const room={...initial,now:()=>performance.now()+offset,close,car:null,pending:[],error:'',sendSoon}

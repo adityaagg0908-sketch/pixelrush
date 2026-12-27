@@ -27,9 +27,26 @@ npm run dev -- --host 127.0.0.1
 
 Open [localhost](http://127.0.0.1:5173/) in two tabs to try a match. The development server uses an in-memory SQLite database. Restarting it clears the rooms. Names, favorites and scores stay in the browser under `gv2`.
 
-## Vercel
+## Supabase on Vercel
 
-Running `npm run build` writes the browser files to `public/` and the separate Worker bundle to `dist/server/index.js`. Vercel serves `public/` and forwards only `/api/race` and `/api/duel` to the existing PixelRush server. Players on both sites share the same rooms. Keep that server running for online matches.
+The two Vercel functions in `api/` use Supabase PostgreSQL for multiplayer rooms. In the Vercel project, set the following variables for Production, then redeploy if the values were changed after the build.
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | The project HTTPS URL from Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The matching publishable API key |
+
+The game server reads these variables at runtime. There is no service role credential in the game. The browser posts moves to `/api/race` and `/api/duel`. The server checks the player ticket, uses the same rules as the D1 Worker in a temporary SQLite instance, then saves changes to Supabase with a revision check to prevent lost moves.
+
+For a fresh Supabase project, apply the SQL in `supabase/migrations/` in order. Existing projects with these migrations already applied need no additional setup. The `pixelrush_rooms` table uses row-level security. The RPC limits each call to one server-derived room ID. Room access expires after 20 minutes and old records are deleted when a new room is created. Up to 2,000 live rooms are allowed. Treat saved snapshots as private because they contain seat credentials.
+
+Each build generates a private room-signing key outside the static assets. To keep active rooms available across deployments, optionally configure a stable, random server-only `PIXELRUSH_ROOM_SECRET` in Vercel. Otherwise a new deployment can end existing matches. Never put that secret in a public variable.
+
+The original ChatGPT-hosted arcade still uses D1. Vercel can use that server for old invitations or when the Supabase environment or migration is missing. A Supabase match response includes `"backend":"supabase"`. Share the invitation link from the site where the room was created.
+
+### Database tests
+
+Run `npm ci` and `npm run test:postgres` with Node.js 24. Tests use a temporary PostgreSQL database through PGlite. They exercise all eight multiplayer games, concurrent moves, access restrictions, fallback and expiry without touching the live project.
 
 ## Controls
 

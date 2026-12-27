@@ -1,14 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
-  "rewrites": [
-    {
-      "source": "/api/race",
-      "destination": "https://gameverse-neon-84.biggersmile64.chatgpt.site/api/race"
-    },
-    {
-      "source": "/api/duel",
-      "destination": "https://gameverse-neon-84.biggersmile64.chatgpt.site/api/duel"
-    }
-  ]
+  "regions": ["lhr1"]
 }

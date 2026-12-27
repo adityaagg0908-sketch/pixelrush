@@ -13,8 +13,11 @@ for (const file of assets) {
   assert.deepEqual(await readFile(resolve(output, file)), await readFile(resolve(projectRoot, file)), file);
 }
 for (const route of ["/api/race", "/api/duel"]) {
-  const rule = config.rewrites.find(({source}) => source === route);
-  assert.equal(rule?.destination, "https://gameverse-neon-84.biggersmile64.chatgpt.site" + route);
+  const endpoint = await import(pathToFileURL(resolve(projectRoot, "." + route + ".js")));
+  assert.equal(typeof endpoint.default.fetch, "function");
+  const response = await endpoint.default.fetch(new Request("https://pixel.test" + route));
+  assert.equal(response.status, 405);
+  assert(!config.rewrites?.some(rule => rule.source === route));
 }
 console.log("Vercel output matches all " + assets.length + " browser assets and both room routes are configured");
 

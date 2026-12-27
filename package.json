@@ -5,6 +5,13 @@
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs",
     "dev": "node scripts/build.mjs && node scripts/dev.mjs",
-    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node scripts/check-rooms.mjs && node scripts/check-duels.mjs"
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node scripts/check-rooms.mjs && node scripts/check-duels.mjs",
+    "test:postgres": "node scripts/build.mjs && node scripts/check-postgres.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14"
   }
 }
